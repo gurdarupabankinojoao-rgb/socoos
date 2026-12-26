@@ -1,0 +1,20 @@
+name: SecoOS
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, i686]
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o secoos.zip
+      - name: Construir
+        run: docker run --privileged -v /dev:/dev -v "$PWD/secoos:/w" -w /w ghcr.io/void-linux/void-mklive:20250116R1 bash /w/build.sh ${{ matrix.arch }}
+      - name: Publicar para download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v0.1-${{ github.run_number }}-${{ matrix.arch }}" secoos/*.iso --title "SecoOS ${{ matrix.arch }} (build ${{ github.run_number }})" --notes "Teste pelo pendrive antes de instalar."
